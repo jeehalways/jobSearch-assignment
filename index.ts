@@ -1,12 +1,41 @@
 // A function that searches for jobs
 // A function that runs our app
 // the command to start everything
+interface Job {
+  headline: string;
+  employer: {
+    name: string;
+  };
+  workplace_address: {
+    municipality: string;
+  };
+  publication_date: string;
+}
 
-const searchJobs = async (keyword: string) => {
+interface JobSearchResponse {
+  hits: Job[];
+  total: number;
+}
+
+const searchJobs = async (
+  keyword: string,
+  city?: string,
+  profession?: string
+): Promise<void> => {
   try {
-    const result = `https://jobsearch.api.jobtechdev.se/search?q=${keyword}&offset=0&limit=10`;
-    const response = await fetch(result);
-    const data = await response.json();
+    let query = keyword;
+    if (city) query += ` in ${city}`;
+    if (profession) query += `${profession}`;
+
+    const url = `https://jobsearch.api.jobtechdev.se/search?q=${encodeURIComponent(
+      query
+    )}&offset=0&limit=10`;
+
+    const response = await fetch(url);
+    if (!response.ok)
+      throw new Error(`API request failed with status ${response.status}`);
+
+    const data: JobSearchResponse = await response.json();
 
     console.log(`\nFound ${data.hits.length} jobs`);
     console.log("-".repeat(50));
@@ -22,19 +51,34 @@ const searchJobs = async (keyword: string) => {
       console.log(`Publication: ${pubDate.toISOString().split("T")[0]}`);
       console.log("-".repeat(50));
     });
-  } catch (error) {
-    console.error(error);
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+      console.error(
+        "An error occurred while searching for jobs:",
+        error.message
+      );
+    } else {
+      console.error("And unexpected error occurred", error);
+    }
   }
 };
 
-const runApp = () => {
+const runApp = (): void => {
   try {
     console.log("Welcome to the Job Search App!");
     console.log("This app searches for jobs using JobTeach API");
-    const keyword = "Helsingborg";
-    searchJobs(keyword);
+    const city = "Helsingborg";
+    const profession = "Software Developer";
+
+    searchJobs("Software Developer");
+
+    searchJobs("", city, profession);
   } catch (error) {
-    console.error(error);
+    if (error instanceof Error) {
+      console.error("An error occurred while running the app:", error.message);
+    } else {
+      console.error("An unexpected error occurred:", error);
+    }
   }
 };
 
